@@ -1,9 +1,6 @@
 
 import streamlit as st
 from PIL import Image
-from google import genai
-from google.genai import types
-import io
 
 st.set_page_config(
     page_title="EcoSort AI",
@@ -48,8 +45,13 @@ st.divider()
 
 st.header("🌍 Smart Waste Classification")
 st.write(
-    "Upload a waste image and let AI help identify "
-    "its category and responsible disposal method."
+    "Upload a waste image and explore responsible "
+    "waste disposal guidance."
+)
+
+st.info(
+    "Demo Mode: This version does not perform AI image "
+    "recognition. Select a category manually to explore guidance."
 )
 
 uploaded_file = st.file_uploader(
@@ -58,70 +60,68 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file:
-    image = Image.open(uploaded_file).convert("RGB")
+    try:
+        image = Image.open(uploaded_file).convert("RGB")
+        st.image(
+            image,
+            caption="Your uploaded image",
+            use_container_width=True
+        )
+    except Exception:
+        st.error("Unable to read this image.")
 
-    st.image(
-        image,
-        caption="Your uploaded image",
-        use_container_width=True
+st.subheader("🔍 Explore Waste Categories")
+
+category = st.selectbox(
+    "Choose the category",
+    [
+        "Recyclable",
+        "Organic",
+        "General Waste",
+        "E-waste or Special Disposal"
+    ]
+)
+
+guidance = {
+    "Recyclable": (
+        "Examples: Paper, cardboard, glass and suitable plastics.",
+        "Keep recyclable items clean and dry. Follow your local "
+        "recycling collection rules."
+    ),
+    "Organic": (
+        "Examples: Fruit peels, vegetable scraps and garden waste.",
+        "Separate organic waste for composting where facilities "
+        "are available."
+    ),
+    "General Waste": (
+        "Examples: Items that cannot be recycled through local systems.",
+        "Place in the appropriate general waste bin according "
+        "to local collection rules."
+    ),
+    "E-waste or Special Disposal": (
+        "Examples: Batteries, electronic devices and certain lamps.",
+        "Do not mix with household waste. Use an authorized "
+        "e-waste or special collection facility."
     )
+}
 
-    if st.button("✨ Analyze with AI", use_container_width=True):
-        api_key = st.secrets.get("GEMINI_API_KEY", "")
+if st.button("Show Disposal Guidance", use_container_width=True):
+    examples, advice = guidance[category]
 
-        if not api_key:
-            st.warning(
-                "AI setup is not complete yet. "
-                "We will connect the AI API next."
-            )
-        else:
-            try:
-                with st.spinner("AI is analyzing your image..."):
-                    client = genai.Client(api_key=api_key)
+    st.success("Demo guidance displayed!")
+    st.subheader("Selected Category")
+    st.write(category)
 
-                    buffer = io.BytesIO()
-                    image.save(buffer, format="JPEG")
+    st.subheader("Examples")
+    st.write(examples)
 
-                    prompt = """
-                    Analyze this waste image.
+    st.subheader("Responsible Disposal")
+    st.write(advice)
 
-                    Identify the visible object and classify it
-                    into one category:
-                    1. Recyclable
-                    2. Organic
-                    3. General Waste
-                    4. E-waste or Special Disposal
-
-                    Give:
-                    - Object name
-                    - Waste category
-                    - Reason for classification
-                    - Responsible disposal recommendation
-
-                    If the image is unclear, say so.
-                    Do not claim certainty when uncertain.
-                    For hazardous or electronic waste, recommend
-                    an authorized collection facility.
-                    """
-
-                    response = client.models.generate_content(
-                        model="gemini-2.5-flash",
-                        contents=[
-                            prompt,
-                            types.Part.from_bytes(
-                                data=buffer.getvalue(),
-                                mime_type="image/jpeg"
-                            )
-                        ]
-                    )
-
-                st.success("Analysis completed!")
-                st.subheader("🔍 AI Analysis")
-                st.write(response.text)
-
-            except Exception as e:
-                st.error("Analysis failed. Please try again.")
-                st.caption(str(e))
+    st.caption(
+        "Note: This is manually selected demo guidance, "
+        "not an AI-generated classification."
+    )
 
 st.divider()
 
@@ -131,13 +131,11 @@ col1, col2 = st.columns(2)
 
 with col1:
     st.info("♻️ Recyclable\n\nPaper, cardboard, glass and suitable plastics.")
-
     st.success("🌱 Organic\n\nFood scraps and garden waste.")
 
 with col2:
-    st.warning("🗑️ General Waste\n\nItems that cannot be recycled through available local systems.")
-
-    st.error("🔋 Special Disposal\n\nBatteries, electronics and other items requiring special collection.")
+    st.warning("🗑️ General Waste\n\nItems that cannot be recycled locally.")
+    st.error("🔋 Special Disposal\n\nBatteries and electronics.")
 
 st.divider()
 
